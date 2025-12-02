@@ -1,0 +1,27 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+import torch
+import numpy as np
+
+app = FastAPI()
+
+# Load your trained model
+model = torch.load("model.pth", map_location=torch.device("cpu"))
+model.eval()
+
+class InputData(BaseModel):
+    sequence: list
+
+@app.post("/predict")
+def predict(data: InputData):
+    x = np.array(data.sequence, dtype=np.float32)
+    x = torch.tensor(x).unsqueeze(0).unsqueeze(-1)  # shape: (1, seq_len, 1)
+    
+    with torch.no_grad():
+        y = model(x).item()
+
+    return {"prediction": y}
+
+@app.get("/")
+def root():
+    return {"message": "Model microservice is running."}
